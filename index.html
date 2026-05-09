@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <!-- التعديل هنا: إجبار المتصفح على عرض نسخة الديسكتوب بعرض 1200 بيكسل -->
+    <meta name="viewport" content="width=1200">
+    <title>CineSearch Live - Desktop View</title>
+    <style>
+        /* إعدادات أساسية */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0d0d0c; color: #ffffff; overflow-x: hidden; }
+
+        /* الهيدر */
+        header {
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+            padding: 60px 20px 40px;
+            text-align: center;
+        }
+        h1 { color: #e50914; font-size: 3.5em; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+        p.subtitle { color: #aaa; font-size: 1.2em; }
+
+        /* شريط البحث */
+        .search-wrapper {
+            max-width: 700px;
+            margin: -20px auto 40px;
+            display: flex;
+            background: #1a1a1a;
+            border-radius: 50px;
+            padding: 5px;
+            border: 1px solid #333;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 10;
+        }
+        .search-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 15px 25px;
+            color: #fff;
+            font-size: 1.2rem;
+            outline: none;
+        }
+        .search-wrapper button {
+            background: #e50914;
+            border: none;
+            padding: 0 35px;
+            color: #fff;
+            font-size: 1.2rem;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        .search-wrapper button:hover { background: #b20710; box-shadow: 0 0 15px rgba(229, 9, 20, 0.5); }
+
+        /* منطقة النتائج */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; } /* تم تثبيت الأعمدة لـ 4 عشان الديسكتوب */
+
+        /* كارت الفيلم */
+        .card {
+            background: #1e1e1e;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            border: 1px solid #2a2a2a;
+        }
+        .card:hover { transform: translateY(-10px); border-color: #e50914; }
+        .poster { width: 100%; height: 380px; object-fit: cover; background: #111; display: block; }
+        
+        .card-body { padding: 20px; }
+        .title { font-size: 1.2rem; margin-bottom: 10px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: left; }
+        .meta { display: flex; justify-content: space-between; color: #888; font-size: 0.9rem; margin-bottom: 15px; }
+        .genre { color: #4caf50; font-weight: bold; }
+        
+        /* زراير الجودات */
+        .qualities { display: flex; gap: 8px; flex-wrap: wrap; }
+        .q-badge {
+            background: #2b2b2b;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid #444;
+            color: #ccc;
+        }
+        .q-badge:hover { background: #e50914; border-color: #e50914; color: #fff; }
+
+        /* الأنيميشن بتاع التحميل */
+        .loader { display: none; text-align: center; margin: 60px 0; }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 4px solid #333;
+            border-top: 4px solid #e50914;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* رسالة الخطأ */
+        .error-msg { text-align: center; color: #e50914; font-size: 1.2rem; display: none; }
+
+        /* نافذة السيرفرات المنبثقة */
+        .modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+            z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: #181818; padding: 30px; border-radius: 20px;
+            text-align: center; max-width: 450px; width: 90%;
+            border: 1px solid #333;
+        }
+        .modal-content h3 { color: #fff; margin-bottom: 5px; font-size: 1.5rem; }
+        .modal-content p { color: #888; margin-bottom: 25px; direction: ltr; }
+        .server-btn {
+            background: #222; border: 1px solid #444; color: #fff; width: 100%;
+            padding: 15px; border-radius: 10px; cursor: pointer;
+            transition: 0.3s; font-size: 1.1rem; display: flex; justify-content: space-between; margin-bottom: 10px;
+        }
+        .server-btn:hover { background: #1a5e20; border-color: #4caf50; }
+        .close-modal { margin-top: 15px; background: none; border: none; color: #aaa; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>CineSearch Live</h1>
+        <p class="subtitle">محرك بحث يسحب البيانات الحقيقية للأفلام</p>
+    </header>
+
+    <div class="search-container">
+        <div class="search-wrapper">
+            <input type="text" id="searchInput" placeholder="اكتب اسم الفيلم بالانجليزي (مثال: Gladiator)..." onkeypress="handleKeyPress(event)">
+            <button onclick="fetchMovies()">بحث</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="loader" id="loadingSpinner">
+            <div class="spinner"></div>
+            <p>جاري سحب البيانات من السيرفرات الحقيقية...</p>
+        </div>
+        
+        <p class="error-msg" id="errorMsg">ملقيناش الفيلم ده، جرب تكتب اسمه بالانجليزي صح.</p>
+
+        <div class="grid" id="resultsGrid">
+            <!-- النتائج الحقيقية هتظهر هنا -->
+        </div>
+    </div>
+
+    <!-- نافذة السيرفرات -->
+    <div class="modal" id="serverModal">
+        <div class="modal-content">
+            <h3>اختر سيرفر المشاهدة</h3>
+            <p id="modalQualityText">Quality: 1080p</p>
+            <div class="server-list">
+                <button class="server-btn" onclick="alert('سيرفر 1')"><span>سيرفر Vidoza</span> <span>▶</span></button>
+                <button class="server-btn" onclick="alert('سيرفر 2')"><span>سيرفر UptoBox</span> <span>⬇</span></button>
+            </div>
+            <button class="close-modal" onclick="closeModal()">إلغاء</button>
+        </div>
+    </div>
+
+    <script>
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                fetchMovies();
+            }
+        }
+
+        async function fetchMovies() {
+            const query = document.getElementById('searchInput').value;
+            const grid = document.getElementById('resultsGrid');
+            const loader = document.getElementById('loadingSpinner');
+            const errorMsg = document.getElementById('errorMsg');
+
+            if (query.trim() === "") {
+                alert("اكتب اسم الفيلم الأول يا غالي!");
+                return;
+            }
+
+            grid.innerHTML = "";
+            errorMsg.style.display = "none";
+            loader.style.display = "block";
+
+            try {
+                // التعديل التاني: تم إضافة country=us عشان يبحث في المتجر الأمريكي
+                const response = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=movie&country=us&limit=12`);
+                const data = await response.json();
+
+                loader.style.display = "none";
+
+                if (data.results.length === 0) {
+                    errorMsg.style.display = "block";
+                    return;
+                }
+
+                data.results.forEach(movie => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+
+                    const highResPoster = movie.artworkUrl100.replace('100x100bb', '400x600bb');
+                    const year = new Date(movie.releaseDate).getFullYear();
+                    const title = movie.trackName;
+                    const genre = movie.primaryGenreName;
+
+                    card.innerHTML = `
+                        <img src="${highResPoster}" alt="${title}" class="poster" onerror="this.src='https://placehold.co/400x600/1e1e1e/333?text=No+Poster'">
+                        <div class="card-body">
+                            <div class="title" title="${title}">${title}</div>
+                            <div class="meta">
+                                <span>📅 ${year}</span>
+                                <span class="genre">${genre}</span>
+                            </div>
+                            <div class="qualities">
+                                <span class="q-badge" onclick="openModal('1080p FHD', '${title.replace(/'/g, "\\'")}')">1080p</span>
+                                <span class="q-badge" onclick="openModal('720p HD', '${title.replace(/'/g, "\\'")}')">720p</span>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+            } catch (error) {
+                loader.style.display = "none";
+                errorMsg.innerText = "حصلت مشكلة في الاتصال بالسيرفر، اتأكد من النت وجرب تاني.";
+                errorMsg.style.display = "block";
+                console.error(error);
+            }
+        }
+
+        function openModal(quality, title) {
+            const modal = document.getElementById('serverModal');
+            document.getElementById('modalQualityText').innerText = `${title} | ${quality}`;
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('serverModal');
+            modal.classList.remove('show');
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('serverModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
